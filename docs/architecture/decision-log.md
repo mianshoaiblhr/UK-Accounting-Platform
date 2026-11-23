@@ -308,6 +308,7 @@ Recorded before any M6 code. Statements about VAT law remain **UNVERIFIED** (DEC
 | DEC-101 | How V4-M4 is built: losses, the computation and the canonical CT600 (delegated, DEC-019; recorded before code) | The tax computation of a CT period from the adjusted profit (V4-M2) and the stored capital allowances (V4-M3): trading losses brought forward and carried back one period, taxable total profits, tax by financial year with the small profits rate and marginal relief from verified rules, associated companies and short periods. Prepared and approved by two people (new permission `ct:approve`); the canonical CT600 is built from the approved computation. Non-trading income, group relief and instalments are not modelled |
 | DEC-102 | How V4-M5 is built: CT iXBRL and the HMRC submission (delegated, DEC-019; recorded before code) | The CT600 box map as a verified CT rule kind; the tax computation tagged as inline XBRL from a verified taxonomy version of the V3 kind; a CT return of an approved computation, with the accounts' iXBRL, moving DRAFT, VALIDATED, AUTHORISED (a director's declaration recorded by a second person), SUBMITTED, then ACCEPTED or REJECTED, through an HMRC port whose only adapter is a fake refused in production; acceptance closes the CT return deadline. New permission `ct:file` |
 | DEC-103 | UI-2: closing the gaps between the screens and the approved design (owner request 2026-11-02; recorded before code) | Amounts shown with thousands separators by one display helper; the overview gets today's date, an "Add client" link and work in progress by stage (supplied by the API, never counted on the screen); the Connections card says truthfully that only test stand-ins exist; the screenshot run uses a realistic synthetic practice. Nothing else in the design is added without its own decision |
+| DEC-104 | How V4-M6 is built: the Corporation Tax screens (delegated, DEC-019; recorded before code) | One "Corporation Tax" page in the client workspace's Tax group, per CT period, with tabs as in the approved design: computation and return (with rate, sign-off and attachments beside it), adjustments, capital allowances, losses, submissions and rules. Every figure, problem and refusal is the API's; actions are offered only to the permissions that hold them. No new API route |
 | DEC-058 | V2-M2 scope and design (delegated, DEC-019; recorded before code) | A fixed-asset register per company, with classes, additions (posted, linked to an existing posting, or taken on with accumulated depreciation), straight-line and reducing-balance depreciation under a daily or monthly convention, prospective changes of estimate, depreciation runs, and disposals with gain or loss. Each posting goes through the PostingService under its own journal source with a mirror reversal. Tax treatment is stored apart and never read by depreciation. The register reconciles to the ledger by account |
 | DEC-056 | V2 qualified accountant named | The product owner named **Shoaib** (2026-10-18) as the firm's qualified accountant for V2: reviews the golden expected outputs and verifies standard versions with `accounts:rule-verify`. Naming verifies nothing; DEC-052 applies unchanged |
 | DEC-055 | How V2-M1 is built (delegated, DEC-019) | Totals are a list of signed line references; only a verified version is superseded; an account lands on exactly one line by construction (override, else the most specific map entry), proved by a reconciliation in every preview; the V2 API is gated by a new `accounts.production` flag; content is removed by a flag while unverified, never deleted |
@@ -1887,4 +1888,60 @@ So the screens can be compared with the design. All of it is synthetic (DEC-014)
 * the API test of the stages;
 * the real-browser tests updated (amounts with separators, the overview);
 * fresh screenshots;
+* CI green.
+
+### DEC-104 - How V4-M6 is built: the Corporation Tax screens (delegated, DEC-019; recorded before code)
+V4-M6 of `docs/architecture/v4-plan.md`, following the approved design's Corporation Tax artboard (DEC-079) and the UI-2 visual system (DEC-103). The screens use only the V4-M1 to V4-M5 routes and compute nothing (DEC-048, DEC-071). Amounts are shown through the display helper (DEC-103).
+
+**Where:**
+* "Corporation Tax" in the client workspace's Tax group, behind `corporation.tax`, readable with `ledger:read`;
+* a period chooser lists the company's CT periods;
+* "Set up the CT periods of an accounts year" (`ct:prepare`) derives them from a chosen accounts year;
+* the title names the period, as in the design ("Company Tax Return for … to …").
+
+**The tabs** (sub-navigation, as in the design):
+1. **Computation and return:**
+   * the tax computation as the API returns it: accounting profit, each adjustment, capital allowances, losses, taxable total profits, tax by financial year and marginal relief, corporation tax;
+   * the problems that stop preparation;
+   * a carry-back claim field when the period has a trading loss;
+   * "Prepare" (`ct:prepare`, sending the fingerprint as read) and "Approve" (`ct:approve`), with the API's refusals in its own words;
+   * the CT600 from the approved computation, with its boxes once a return holds them;
+   * beside it:
+     * **Rate and payment**: the period's length, associated companies with the form to set them, and the basis in each financial year;
+     * **Sign-off**: prepared, approved, stale;
+     * **Tax profile**: the UTR and the form to set it;
+     * **Attachments**: the return's accounts and computation iXBRL, with a link to the computation document.
+2. **Adjustments:**
+   * the adjusted profit statement, with each rule-made line linking to the account's ledger lines and each manual line to its evidence;
+   * the rules: add (`ct:prepare`), verify (`tax:rule-verify`);
+   * manual adjustments: add with evidence, withdraw with a reason.
+3. **Capital allowances:**
+   * the computation worked live: AIA claims, pools, disposals, totals and problems;
+   * "Store" (`ct:prepare`);
+   * the stored computations with their stale marks;
+   * pool opening balances: add with evidence, verify.
+4. **Losses:** loss opening balances (add with evidence, verify), and the losses brought forward, used, carried back and carried forward from the computation.
+5. **Submissions:** the CT return:
+   * start it;
+   * validate it;
+   * record the director's declaration;
+   * submit it;
+   * read the status;
+   * record a return filed elsewhere;
+   * the steps, the events and the rejection reasons.
+
+   As for the Companies House filing (DEC-096), the screen says that nothing reaches HMRC.
+6. **Rules:**
+   * the CT rules (rates, period length, capital allowances and the CT600 box map) with their sources and verification state;
+   * "Verify" for a holder of `tax:rule-verify`, with the API refusing the person who entered the rule;
+   * entering rules stays with the import tool and the API.
+
+**Not in V4-M6:**
+* "Download draft CT600" (the canonical CT600 has no rendered form);
+* "Send a reminder to the director" (no messaging);
+* payments.
+
+**Acceptance:**
+* a real-browser test over the real stack (DEC-050), from deriving a period to an accepted return through the test stand-in, by several roles;
+* screenshots;
 * CI green.
